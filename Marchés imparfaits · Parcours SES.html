@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marchés imparfaits · Parcours SES</title>
+<style>
+:root{
+  --ink:#1b1b1f;
+  --paper:#f6f3ec;
+  --card:#ffffff;
+  --line:#dcd6c6;
+  --accent:#c1440e;
+  --accent-ink:#ffffff;
+  --mono-bg:#1b1b1f;
+  --correct:#2f6b3a;
+  --correct-bg:#e3f0e3;
+  --wrong:#b8291f;
+  --wrong-bg:#fbe6e3;
+  --gold:#c7922a;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ink:#f1ede3;
+    --paper:#15141a;
+    --card:#201f27;
+    --line:#39384a;
+    --accent:#e2703a;
+    --accent-ink:#1b1b1f;
+    --correct:#7fcf8c;
+    --correct-bg:#1e2e20;
+    --wrong:#f29a93;
+    --wrong-bg:#311d1d;
+    --gold:#e0ac4f;
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#f1ede3;
+  --paper:#15141a;
+  --card:#201f27;
+  --line:#39384a;
+  --accent:#e2703a;
+  --accent-ink:#1b1b1f;
+  --correct:#7fcf8c;
+  --correct-bg:#1e2e20;
+  --wrong:#f29a93;
+  --wrong-bg:#311d1d;
+  --gold:#e0ac4f;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Fraunces",ui-serif,Georgia,serif;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+h1,h2,h3,.display{font-family:"Fraunces",ui-serif,Georgia,serif;}
+.mono,.tag,.scorebar,button,.choice{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;}
+
+#app{max-width:720px;margin:0 auto;padding:20px 18px 60px;}
+
+/* ---- Topbar ---- */
+.topbar{
+  position:sticky; top:0; z-index:5;
+  display:flex; align-items:center; gap:14px;
+  padding:14px 18px; padding-top:calc(14px + env(safe-area-inset-top,0px));
+  background:var(--paper);
+  border-bottom:1px solid var(--line);
+}
+.topbar .back{
+  background:none;border:none;color:var(--ink);font-size:20px;cursor:pointer;
+  opacity:.7; padding:4px;
+}
+.topbar .title{font-size:15px; letter-spacing:.02em; flex:1; opacity:.85;}
+.streak{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--gold);}
+
+/* ---- Home / map ---- */
+.hero{padding:10px 0 28px;}
+.hero h1{font-size:34px; line-height:1.08; margin:0 0 8px; font-weight:600;}
+.hero p{margin:0; opacity:.72; font-size:15px; line-height:1.5; max-width:48ch;}
+
+.stats-row{display:flex; gap:10px; margin:22px 0 30px;}
+.stat{flex:1; background:var(--card); border:1px solid var(--line); border-radius:3px; padding:12px 14px;}
+.stat .n{font-size:22px; font-weight:600;}
+.stat .l{font-size:11px; opacity:.6; text-transform:lowercase; margin-top:2px;}
+
+.path{display:flex; flex-direction:column; gap:0; position:relative;}
+.node-row{display:flex; align-items:center; gap:16px; position:relative; padding:10px 0;}
+.node-row::before{
+  content:""; position:absolute; left:27px; top:-14px; width:2px; height:28px;
+  background:var(--line);
+}
+.node-row:first-child::before{display:none;}
+.node{
+  width:56px;height:56px;border-radius:50%;
+  border:2px solid var(--line); background:var(--card);
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px; flex-shrink:0; cursor:pointer;
+  transition:transform .15s ease, border-color .15s ease;
+}
+.node:active{transform:scale(.94);}
+.node.done{border-color:var(--correct); background:var(--correct-bg); color:var(--correct);}
+.node.current{border-color:var(--accent); box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);}
+.node.locked{opacity:.4; cursor:not-allowed;}
+.node-info{flex:1;}
+.node-info .nt{font-size:16px; font-weight:600;}
+.node-info .ns{font-size:12px; opacity:.6; margin-top:2px;}
+.node-stars{display:flex; gap:2px; font-size:11px; color:var(--gold);}
+
+.cta-row{margin-top:30px;}
+
+/* ---- buttons ---- */
+button{font-size:14px; cursor:pointer;}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  width:100%; padding:15px 20px; border-radius:3px; border:none;
+  background:var(--accent); color:var(--accent-ink); font-weight:700;
+  letter-spacing:.03em; text-transform:uppercase; font-size:13px;
+}
+.btn:disabled{opacity:.35; cursor:not-allowed;}
+.btn.ghost{background:transparent; border:2px solid var(--line); color:var(--ink);}
+.btn.correct{background:var(--correct); color:#fff;}
+.btn.wrong{background:var(--wrong); color:#fff;}
+
+/* ---- Lesson screen ---- */
+.lesson-header{display:flex; align-items:center; gap:14px; margin-bottom:28px;}
+.progress-track{flex:1; height:10px; background:var(--line); border-radius:6px; overflow:hidden;}
+.progress-fill{height:100%; background:var(--accent); border-radius:6px; transition:width .35s ease;}
+.hearts{display:flex; gap:4px; font-size:16px;}
+
+.card-face{min-height:340px; display:flex; flex-direction:column;}
+.qkicker{font-size:11px; text-transform:uppercase; letter-spacing:.1em; opacity:.5; margin-bottom:10px;}
+.qtext{font-size:21px; line-height:1.35; font-weight:600; margin:0 0 22px;}
+.qvisual{margin-bottom:20px;}
+
+.choices{display:flex; flex-direction:column; gap:10px; margin-top:auto;}
+.choice{
+  text-align:left; padding:14px 16px; border-radius:3px;
+  border:2px solid var(--line); background:var(--card); color:var(--ink);
+  font-size:14.5px; line-height:1.4; font-family:inherit;
+}
+.choice.selected{border-color:var(--accent);}
+.choice.correct{border-color:var(--correct); background:var(--correct-bg); color:var(--correct);}
+.choice.wrong{border-color:var(--wrong); background:var(--wrong-bg); color:var(--wrong);}
+.choice:disabled{cursor:default;}
+
+.feedback{
+  margin-top:16px; padding:14px 16px; border-radius:3px; font-size:13.5px; line-height:1.5;
+  display:none;
+}
+.feedback.show{display:block;}
+.feedback.correct{background:var(--correct-bg); color:var(--correct);}
+.feedback.wrong{background:var(--wrong-bg); color:var(--wrong);}
+.feedback b{display:block; font-size:12px; text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px;}
+
+.footer-bar{position:sticky; bottom:0; padding-top:16px; padding-bottom:calc(10px + env(safe-area-inset-bottom,0px)); background:var(--paper);}
+
+/* match pairs */
+.match-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.match-col{display:flex; flex-direction:column; gap:10px;}
+.match-item{
+  padding:12px 10px; border:2px solid var(--line); border-radius:3px; background:var(--card);
+  font-size:13px; line-height:1.3; text-align:center; min-height:52px;
+  display:flex; align-items:center; justify-content:center;
+}
+.match-item.picked{border-color:var(--accent);}
+.match-item.paired{border-color:var(--correct); background:var(--correct-bg); color:var(--correct);}
+.match-item.wrongflash{border-color:var(--wrong); background:var(--wrong-bg);}
+
+/* fill blank */
+.blank-input{
+  width:100%; padding:14px; font-size:16px; border-radius:3px; border:2px solid var(--line);
+  background:var(--card); color:var(--ink); font-family:inherit;
+}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;}
+.chip{padding:8px 13px; border-radius:20px; border:2px solid var(--line); background:var(--card); font-size:13px;}
+.chip.used{opacity:.3;}
+
+/* flashcard / fiche — version ultra visuelle, une couleur par notion */
+.fiche-grid{display:flex; flex-direction:column; gap:16px;}
+.fiche-card{
+  border-radius:10px; padding:0; overflow:hidden;
+  border:1px solid var(--line);
+  background:var(--card);
+}
+.fiche-card .fc-head{
+  display:flex; align-items:center; gap:10px;
+  padding:14px 16px;
+  color:#fff;
+  font-weight:700; font-size:14.5px;
+}
+.fiche-card .fc-head .fc-num{
+  width:26px;height:26px;border-radius:50%;
+  background:rgba(255,255,255,.25);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px; flex-shrink:0;
+}
+.fiche-card .fc-body{padding:16px;}
+.fiche-card p{font-size:13.5px; line-height:1.6; margin:0 0 12px; opacity:.88;}
+.fiche-card .ex{
+  font-size:12.5px; line-height:1.55; border-radius:7px; padding:11px 13px;
+}
+.fiche-card .ex b{font-weight:700; text-transform:uppercase; font-size:10px; letter-spacing:.06em; display:block; margin-bottom:4px; opacity:.7;}
+
+/* palette par thème de module */
+.theme-pouvoir .fc-head{background:#2f6f8f;}
+.theme-pouvoir .ex{background:#e7f1f6; color:#1b4a5e;}
+.theme-monopole .fc-head{background:#b8441f;}
+.theme-monopole .ex{background:#fbe9e2; color:#7a2c10;}
+.theme-oligopole .fc-head{background:#6b4fa0;}
+.theme-oligopole .ex{background:#efe7f8; color:#4a3570;}
+.theme-biens .fc-head{background:#2f8f5e;}
+.theme-biens .ex{background:#e3f4ea; color:#1d5c3b;}
+.theme-politique .fc-head{background:#c7922a;}
+.theme-politique .ex{background:#faf0dc; color:#7a5513;}
+:root[data-theme="dark"] .theme-pouvoir .ex, @media (prefers-color-scheme:dark){ .ex{ filter:none; } }
+
+/* schémas visuels dans les fiches */
+.schema-row{display:flex; gap:8px; margin:4px 0 14px; flex-wrap:nowrap; align-items:stretch;}
+.schema-box{flex:1; min-width:0; border-radius:7px; padding:10px 8px; text-align:center; font-size:11px; line-height:1.3; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;}
+.schema-box .sb-label{font-weight:700; font-size:10.5px; text-transform:uppercase; letter-spacing:.03em;}
+.schema-arrow{align-self:center; opacity:.4; font-size:18px; flex:0 0 auto;}
+.bar-compare{display:flex; flex-direction:column; gap:8px; margin-bottom:14px;}
+.bar-row{display:flex; align-items:center; gap:8px; font-size:11.5px;}
+.bar-row .bl{width:56px; flex-shrink:0; text-align:right; opacity:.7;}
+.bar-track{flex:1; height:20px; background:var(--paper); border-radius:4px; overflow:hidden; position:relative;}
+.bar-fill{height:100%; border-radius:4px; display:flex; align-items:center; justify-content:flex-end; padding-right:7px; color:#fff; font-size:10px; font-weight:700;}
+.pill-row{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;}
+.pill{padding:5px 11px; border-radius:20px; font-size:11px; font-weight:700;}
+
+/* onglets de module */
+.module-tabs{display:flex; gap:6px; margin:4px 0 20px; border-bottom:1px solid var(--line);}
+.mtab{
+  flex:1; padding:11px 6px; text-align:center; font-size:12.5px; font-weight:700;
+  background:none; border:none; color:var(--ink); opacity:.45; cursor:pointer;
+  border-bottom:2px solid transparent; margin-bottom:-1px;
+  font-family:"IBM Plex Mono",monospace;
+}
+.mtab.active{opacity:1; border-bottom-color:var(--accent);}
+
+/* complete screen */
+.complete-wrap{text-align:center; padding:50px 0;}
+.complete-wrap .big{font-size:52px; margin-bottom:6px;}
+.complete-wrap h2{font-size:26px; margin:10px 0 6px;}
+.complete-wrap p{opacity:.7; font-size:14px; margin-bottom:28px;}
+.result-stats{display:flex; gap:10px; justify-content:center; margin-bottom:30px;}
+.result-stats .stat{flex:none; width:110px;}
+
+.hidden{display:none !important;}
+
+/* exam mode specific */
+.exam-banner{
+  background:var(--mono-bg); color:#f1ede3; padding:10px 14px; border-radius:3px;
+  font-size:12px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center;
+}
+.exam-timer{font-weight:700;}
+
+@media (max-width:420px){
+  .qtext{font-size:18px;}
+  .node-info .nt{font-size:14.5px;}
+}
+</style>
+</head>
+<body>
+<meta name="claude:search" content="App de révision style Duolingo pour le chapitre de SES Première sur les marchés imparfaitement concurrentiels : monopole, oligopole, ententes, dilemme du prisonnier, politique de la concurrence. Cinq modules avec quiz à vies, fiches de révision visuelles, et un module bac blanc type EC2. Ressemble à une appli mobile de langue, pensée pour réviser une notion de SES.">
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   DONNÉES — construites sur les 5 objectifs officiels du
+   programme (Eduscol, chapitre "marchés imparfaitement
+   concurrentiels"), avec exemples originaux (pas ceux d'un
+   devoir précis).
+   ============================================================ */
+
+const MODULES = [
+  {
+    id: "pouvoir",
+    theme: "theme-pouvoir",
+    color: "#2f6f8f",
+    title: "Le pouvoir de marché",
+    icon: "◎",
+    desc: "D'où vient le pouvoir de marché ?",
+    fiche: [
+      {
+        h: "Faiseur de prix vs preneur de prix",
+        schema: `<div class="schema-row">
+          <div class="schema-box" style="background:#e7f1f6;color:#1b4a5e;"><div class="sb-label">Preneur</div>subit le prix du marché</div>
+          <div class="schema-arrow">⇄</div>
+          <div class="schema-box" style="background:#2f6f8f;color:#fff;"><div class="sb-label">Faiseur</div>fixe son propre prix</div>
+        </div>`,
+        text: "En CPP, une entreprise est « preneuse de prix » : elle subit le prix fixé par le marché, sans pouvoir le modifier seule. Dès qu'une entreprise peut influencer ce prix à son avantage, elle devient « faiseuse de prix » (price maker). C'est exactement ça, le pouvoir de marché : la capacité à s'écarter du prix concurrentiel.",
+        ex: "Un maraîcher sur un marché avec 40 autres vendeurs ne peut pas vendre ses tomates plus cher que les autres sans perdre tous ses clients : preneur de prix. Un seul vendeur d'électricité dans une zone rurale isolée peut fixer son tarif sans crainte de concurrent : faiseur de prix."
+      },
+      {
+        h: "Les 3 sources du pouvoir de marché",
+        text: "Le programme en identifie trois, à citer dans cet ordre si on te demande « d'où vient le pouvoir de marché » : (1) un nombre limité d'offreurs, (2) des ententes entre entreprises, (3) des barrières à l'entrée qui empêchent la concurrence d'arriver sur le marché.",
+        ex: "Nombre limité → un seul opérateur ferroviaire national. Entente → des fabricants qui s'accordent secrètement sur un prix plancher. Barrière → un brevet qui interdit à tout concurrent de copier un médicament pendant 20 ans."
+      },
+      {
+        h: "Les barrières à l'entrée, en 3 types — à ne jamais confondre",
+        schema: `<div class="pill-row">
+          <span class="pill" style="background:#2f6f8f33;color:#1b4a5e;">Naturelle</span>
+          <span class="pill" style="background:#2f6f8f55;color:#1b4a5e;">Institutionnelle</span>
+          <span class="pill" style="background:#2f6f8f;color:#fff;">Stratégique</span>
+        </div>`,
+        text: "Naturelles : coûts fixes énormes liés à des économies d'échelle (plus on produit, plus le coût unitaire baisse, donc les grandes structures écrasent les petites). Institutionnelles : l'État réserve légalement le marché à un seul acteur. Stratégiques : l'entreprise elle-même crée la barrière, typiquement via un brevet.",
+        ex: "Naturelle : réseau de distribution d'eau potable d'une ville (dupliquer les canalisations serait absurde économiquement). Institutionnelle : licence de taxi limitée par la mairie, autorisation d'exploiter une ligne aérienne. Stratégique : brevet pharmaceutique de 20 ans déposé auprès de l'INPI."
+      },
+      {
+        h: "Économies d'échelle : le mécanisme à expliquer",
+        text: "Une économie d'échelle, c'est quand le coût moyen de production baisse à mesure que la quantité produite augmente, parce que les coûts fixes (l'infrastructure, la R&D) se répartissent sur davantage d'unités. C'est le moteur du monopole naturel.",
+        ex: "Construire un réseau ferroviaire coûte à peu près la même chose qu'on y fasse circuler 10 ou 10 000 trains par jour : plus le volume de voyageurs transportés augmente, plus le coût fixe se dilue par voyageur, et plus l'entreprise déjà installée devient imbattable sur les coûts."
+      },
+      {
+        h: "Pourquoi une entreprise installée a un avantage sur un nouvel entrant",
+        text: "Dans un secteur à économies d'échelle, l'entreprise historique a déjà amorti une partie de ses coûts fixes et produit à grande échelle : un nouvel entrant devrait investir autant, voire plus, pour un volume de vente initial forcément plus faible — donc avec un coût moyen plus élevé, il ne peut pas être compétitif tout de suite.",
+        ex: "Un nouvel opérateur voulant concurrencer un réseau électrique national devrait construire son propre réseau de zéro, avec un coût par client bien supérieur à celui de l'opérateur historique qui amortit son réseau sur des millions de foyers."
+      }
+    ],
+    ec2points: [
+      { h:"Toujours nommer les 3 sources", text:"Si la question porte sur le pouvoir de marché, cite systématiquement les 3 sources (offreurs limités / ententes / barrières) même si la question n'en vise qu'une — ça montre que tu maîtrises la structure complète du chapitre." },
+      { h:"Distinguer barrière ≠ monopole", text:"Une barrière à l'entrée est une CAUSE possible, pas un résultat automatique. Ne dis jamais « il y a une barrière donc c'est un monopole » sans expliciter le mécanisme (coûts fixes, loi, brevet)." },
+      { h:"Toujours illustrer par un exemple précis", text:"« Faiseur de prix » et « preneur de prix » sont des notions abstraites : un correcteur attend systématiquement un exemple concret à côté de la définition, jamais la définition seule." }
+    ],
+    questions: [
+      {
+        type:"mcq",
+        q:"Une entreprise « preneuse de prix » est une entreprise qui…",
+        choices:["ne peut pas influencer le prix d'équilibre du marché","fixe librement son prix sans contrainte","vend toujours au prix le plus bas du marché","négocie son prix avec chaque client"],
+        correct:0,
+        exp:"Être preneur de prix, c'est accepter le prix fixé par la confrontation offre/demande sur un marché atomisé : aucune entreprise n'a le poids suffisant pour le modifier."
+      },
+      {
+        type:"mcq",
+        q:"Laquelle de ces situations N'EST PAS une source de pouvoir de marché selon le programme ?",
+        choices:["Un nombre limité d'offreurs","Une entente entre producteurs","Une barrière à l'entrée","Une forte élasticité-prix de la demande"],
+        correct:3,
+        exp:"Le programme retient trois sources précises : nombre limité d'offreurs, ententes, barrières à l'entrée. L'élasticité-prix de la demande est une autre notion, pas une source de pouvoir de marché en tant que telle."
+      },
+      {
+        type:"match",
+        q:"Associe chaque type de barrière à l'entrée à son exemple.",
+        pairs:[
+          ["Barrière naturelle","Coûts fixes énormes d'un réseau ferré national"],
+          ["Barrière institutionnelle","Licence de diffusion radio accordée par l'État"],
+          ["Barrière stratégique","Brevet déposé sur une nouvelle molécule"]
+        ]
+      },
+      {
+        type:"fill",
+        q:"Complète : « Le pouvoir de marché permet à une entreprise de devenir ______ de prix plutôt que preneuse de prix. »",
+        answer:"faiseuse",
+        alt:["faiseur"],
+        bank:["faiseuse","preneuse","atomisée","régulée"]
+      },
+      {
+        type:"mcq",
+        q:"Pourquoi un coût fixe très élevé peut-il constituer une barrière à l'entrée ?",
+        choices:[
+          "Parce qu'il augmente automatiquement le prix de vente",
+          "Parce qu'un nouvel entrant doit l'engager avant de vendre la moindre unité, ce qui décourage l'entrée",
+          "Parce qu'il est interdit par la loi dans la plupart des pays",
+          "Parce qu'il réduit la qualité perçue du produit"
+        ],
+        correct:1,
+        exp:"Un coût fixe élevé (construire un réseau, une usine géante) doit être supporté avant même la première vente. Seules les grandes structures peuvent l'amortir : c'est une barrière naturelle à l'entrée."
+      },
+      {
+        type:"mcq",
+        q:"Une « économie d'échelle », c'est quand…",
+        choices:[
+          "le coût moyen de production baisse quand la quantité produite augmente",
+          "le prix de vente baisse automatiquement chaque année",
+          "l'État réduit les impôts des grandes entreprises",
+          "la demande baisse quand l'offre augmente"
+        ],
+        correct:0,
+        exp:"Les économies d'échelle désignent la baisse du coût unitaire moyen quand le volume produit augmente, parce que les coûts fixes se répartissent sur davantage d'unités. C'est le moteur du monopole naturel."
+      },
+      {
+        type:"fill",
+        q:"Complète : « Les barrières ______ résultent de coûts fixes si élevés qu'une seule grande entreprise devient plus efficace que plusieurs petites. »",
+        answer:"naturelles",
+        bank:["naturelles","institutionnelles","stratégiques","légales"]
+      }
+    ]
+  },
+  {
+    id: "monopole",
+    theme: "theme-monopole",
+    color: "#b8441f",
+    title: "Le monopole, faiseur de prix",
+    icon: "●",
+    desc: "Monopole naturel, institutionnel, d'innovation",
+    fiche: [
+      {
+        h: "3 types de monopole à connaître par cœur",
+        text: "Monopole naturel : les économies d'échelle rendent une seule grande entreprise plus efficace que plusieurs petites. Monopole institutionnel : l'État réserve le marché à un seul acteur. Monopole d'innovation : un brevet protège temporairement une invention.",
+        ex: "Naturel : opérateur historique du réseau électrique. Institutionnel : droit exclusif donné à une seule entreprise de loterie nationale. D'innovation : un laboratoire seul détenteur d'un brevet pendant 20 ans."
+      },
+      {
+        h: "Pourquoi l'équilibre de monopole est inefficace",
+        schema: `<div class="bar-compare">
+          <div class="bar-row"><div class="bl">Prix</div><div class="bar-track"><div class="bar-fill" style="width:35%;background:#2f8f5e;">CPP</div></div></div>
+          <div class="bar-row"><div class="bl">Prix</div><div class="bar-track"><div class="bar-fill" style="width:75%;background:#b8441f;">Monopole</div></div></div>
+          <div class="bar-row"><div class="bl">Quantité</div><div class="bar-track"><div class="bar-fill" style="width:90%;background:#2f8f5e;">CPP</div></div></div>
+          <div class="bar-row"><div class="bl">Quantité</div><div class="bar-track"><div class="bar-fill" style="width:45%;background:#b8441f;">Monopole</div></div></div>
+        </div>`,
+        text: "Le monopole produit MOINS et vend PLUS CHER qu'en CPP. Il capte une partie du surplus du consommateur (rente de monopole) et détruit une partie du surplus total : c'est la perte sèche (deadweight loss).",
+        ex: "En CPP : prix = coût marginal, quantité maximale échangée. En monopole : le monopoleur égalise recette marginale et coût marginal → prix plus haut, quantité plus faible, perte sèche sur les unités qui auraient pu être échangées mais ne le sont plus."
+      },
+      {
+        h: "La rente de monopole",
+        text: "C'est le surplus supplémentaire que le producteur s'approprie par rapport à la situation de CPP, en vendant à un prix supérieur au coût marginal.",
+        ex: "Si le coût marginal est de 2€ et que le monopoleur vend à 6€, la différence multipliée par les quantités vendues constitue sa rente de monopole, prélevée sur le surplus du consommateur."
+      },
+      {
+        h: "La méthode chiffrée à maîtriser pour l'EC2",
+        text: "Étape 1 : écrire la fonction de demande inverse P(Q). Étape 2 : en CPP, poser P = coût marginal (Cm) et résoudre pour trouver Q* et P*. Étape 3 : en monopole, calculer la recette marginale RM (qui baisse deux fois plus vite que la demande) et poser RM = Cm pour trouver Qm et Pm. Étape 4 : comparer et conclure.",
+        ex: "Avec une demande P = 10 − Q et un coût marginal constant de 2 : en CPP, 10 − Q = 2 donc Q* = 8 et P* = 2. En monopole, RM = 10 − 2Q, donc 10 − 2Q = 2 donne Qm = 4 et Pm = 6. Conclusion : le monopole vend deux fois moins cher… pardon, deux fois moins de quantité, et trois fois plus cher."
+      },
+      {
+        h: "Lire un graphique de perte sèche",
+        text: "Sur un graphique offre/demande, la perte sèche est le triangle situé entre la quantité de monopole (Qm) et la quantité de CPP (Q*), compris entre les courbes d'offre et de demande. C'est la richesse qui aurait pu être créée mais qui ne l'est pas.",
+        ex: "Si tu vois un schéma avec un point C (monopole) à gauche d'un point E (CPP), la zone triangulaire entre les deux, bornée par les courbes d'offre et de demande, est exactement la perte sèche à identifier et hachurer."
+      }
+    ],
+    ec2points: [
+      { h:"Toujours faire les 2 équilibres, jamais un seul", text:"La question porte presque toujours sur la COMPARAISON CPP / monopole. Pose systématiquement les deux équilibres (P=Cm puis RM=Cm), même si l'énoncé ne le demande qu'implicitement." },
+      { h:"Nommer précisément perte sèche ET rente de monopole", text:"Ce sont deux notions différentes : la rente est ce que le monopoleur gagne en plus, la perte sèche est ce que la société perd au total. Les confondre fait perdre des points de précision." },
+      { h:"Toujours distinguer les 3 types de monopole", text:"Si la question porte sur « le monopole » en général, précise de quel type tu parles (naturel / institutionnel / d'innovation) : une copie qui traite les trois sans les confondre est nettement mieux notée." }
+    ],
+    questions: [
+      {
+        type:"mcq",
+        q:"Un monopole « naturel » apparaît quand…",
+        choices:[
+          "l'État interdit toute concurrence par la loi",
+          "des économies d'échelle rendent une grande entreprise plus efficace que plusieurs petites",
+          "une entreprise dépose un brevet protégé 20 ans",
+          "les consommateurs préfèrent par habitude une seule marque"
+        ],
+        correct:1,
+        exp:"Le monopole naturel vient de coûts fixes très élevés : une seule entreprise de grande taille peut répartir ces coûts sur un volume important et avoir un coût moyen plus bas que des concurrents plus petits."
+      },
+      {
+        type:"match",
+        q:"Associe chaque monopole à son type.",
+        pairs:[
+          ["Monopole naturel","Réseau unique de distribution de gaz dans une ville"],
+          ["Monopole institutionnel","Droit exclusif accordé par la loi à un seul exploitant de jeux d'argent"],
+          ["Monopole d'innovation","Brevet protégeant un nouveau vaccin pendant 20 ans"]
+        ]
+      },
+      {
+        type:"mcq",
+        q:"Par rapport à la CPP, un monopole…",
+        choices:[
+          "vend plus cher et produit plus","vend moins cher et produit moins","vend plus cher et produit moins","vend au même prix mais produit moins"
+        ],
+        correct:2,
+        exp:"Le monopoleur restreint volontairement la quantité offerte pour faire monter le prix : il vend PLUS CHER et produit MOINS qu'en concurrence pure et parfaite."
+      },
+      {
+        type:"fill",
+        q:"Complète : « La différence entre le surplus total en CPP et le surplus total en monopole s'appelle la perte ______. »",
+        answer:"sèche",
+        bank:["sèche","nette","brute","totale"]
+      },
+      {
+        type:"mcq",
+        q:"EC2 type bac — « Montrez à l'aide d'un exemple chiffré que l'équilibre de monopole n'est pas efficace. » Quelle méthode attendre ?",
+        choices:[
+          "Décrire seulement l'histoire d'une entreprise en monopole, sans chiffres",
+          "Donner la définition du monopole puis s'arrêter là",
+          "Comparer un équilibre en CPP (P = coût marginal) à un équilibre de monopole (RM = coût marginal), montrer que P monte et Q baisse, et nommer la perte sèche",
+          "Expliquer uniquement la politique de la concurrence"
+        ],
+        correct:2,
+        exp:"L'épreuve attend une vraie démonstration chiffrée ou graphique : trouver Q et P en CPP, puis en monopole (règle RM=Cm), comparer, et conclure sur la perte sèche. C'est la méthode qui rapporte les points."
+      },
+      {
+        type:"mcq",
+        q:"Avec une demande P = 10 − Q et un coût marginal constant égal à 2, quelle est la quantité d'équilibre en CPP ?",
+        choices:["Q = 2","Q = 4","Q = 8","Q = 10"],
+        correct:2,
+        exp:"En CPP, on pose P = Cm : 10 − Q = 2, donc Q* = 8. Le prix correspondant est P* = 2."
+      },
+      {
+        type:"mcq",
+        q:"Même marché (P = 10 − Q, Cm = 2) mais en monopole : la recette marginale est RM = 10 − 2Q. Quelle est la quantité choisie par le monopoleur ?",
+        choices:["Q = 2","Q = 4","Q = 6","Q = 8"],
+        correct:1,
+        exp:"Le monopoleur égalise RM et Cm : 10 − 2Q = 2, donc Qm = 4. En reportant dans P = 10 − Q, on trouve Pm = 6 : moins de quantité, prix plus élevé qu'en CPP (Q*=8, P*=2)."
+      }
+    ]
+  },
+  {
+    id: "oligopole",
+    theme: "theme-oligopole",
+    color: "#6b4fa0",
+    title: "Oligopole & dilemme du prisonnier",
+    icon: "◉◉",
+    desc: "Pourquoi les ententes sont tentantes… et fragiles",
+    fiche: [
+      {
+        h: "Qu'est-ce qu'un oligopole ?",
+        text: "Un marché où un petit nombre d'offreurs (généralement 2 à quelques dizaines) se partage l'essentiel du marché. Chaque entreprise doit anticiper la réaction des autres : c'est l'interdépendance stratégique.",
+        ex: "Un marché dominé par 3 ou 4 grandes compagnies aériennes sur une liaison donnée est un oligopole typique."
+      },
+      {
+        h: "Le dilemme du prisonnier appliqué aux entreprises",
+        schema: `<div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:4px;font-size:10.5px;margin-bottom:14px;">
+          <div></div><div style="text-align:center;font-weight:700;opacity:.6;">B coopère</div><div style="text-align:center;font-weight:700;opacity:.6;">B triche</div>
+          <div style="font-weight:700;opacity:.6;display:flex;align-items:center;">A coopère</div>
+          <div style="background:#efe7f8;border-radius:6px;padding:8px;text-align:center;">+200 / +200</div>
+          <div style="background:#fbe9e2;border-radius:6px;padding:8px;text-align:center;">−200 / +500</div>
+          <div style="font-weight:700;opacity:.6;display:flex;align-items:center;">A triche</div>
+          <div style="background:#fbe9e2;border-radius:6px;padding:8px;text-align:center;">+500 / −200</div>
+          <div style="background:#f3f3f3;border-radius:6px;padding:8px;text-align:center;">0 / 0</div>
+        </div>`,
+        text: "Deux entreprises ont intérêt À DEUX à coopérer (prix élevés, profits partagés), mais chacune a individuellement intérêt à trahir l'accord pour attirer toute la clientèle. Résultat : l'entente est bénéfique mais instable.",
+        ex: "Si les deux entreprises coopèrent : +200 chacune. Si l'une triche pendant que l'autre coopère : la tricheuse gagne +500, l'autre perd -200. Si les deux trichent : 0 pour les deux. Chacune est tentée de tricher, même si coopérer serait meilleur collectivement."
+      },
+      {
+        h: "Ce qui rend une entente plus ou moins probable",
+        text: "Plus le nombre d'entreprises est limité, plus l'entente est facile à surveiller et donc stable. Plus il y en a, plus la tentation de tricher individuellement est forte (chacune pense que sa triche passera inaperçue).",
+        ex: "Un duopole (2 entreprises) surveille facilement les prix de l'autre. Un marché à 30 offreurs rend la coordination beaucoup plus difficile à maintenir."
+      },
+      {
+        h: "Construire soi-même une matrice des gains",
+        text: "À l'EC2, on peut te donner un énoncé en texte et te demander de construire le tableau. Méthode : identifier les 4 cases (coopérer/coopérer, coopérer/tricher, tricher/coopérer, tricher/tricher), lire dans l'énoncé le gain de chaque situation pour chaque entreprise, et les placer.",
+        ex: "Énoncé type : « Si les deux coopèrent, +150 chacune. Si l'une triche seule, elle gagne +400 et l'autre perd -150. Si les deux trichent, 0 pour les deux. » → 4 cases à remplir avec ces chiffres, en associant toujours la bonne entreprise à la bonne case."
+      },
+      {
+        h: "Cartel : la version organisée de l'entente",
+        text: "Un cartel est une entente formalisée (parfois secrète, car illégale) entre plusieurs entreprises d'un même secteur pour fixer ensemble les prix ou se répartir le marché, au lieu de se faire concurrence.",
+        ex: "Un cartel international réunissant des pays producteurs de pétrole qui s'accordent sur des quotas de production pour maintenir les prix élevés est un cas d'école de cartel, même si c'est entre États plutôt qu'entre entreprises privées."
+      }
+    ],
+    ec2points: [
+      { h:"Toujours construire ou lire une matrice de gains", text:"Si le sujet porte sur l'intérêt de l'entente, une matrice 2x2 (coopérer/tricher pour chaque firme) est l'outil attendu. Même sans tableau dans l'énoncé, en esquisser un dans ta copie valorise la réponse." },
+      { h:"Montrer les deux faces : intérêt collectif ET fragilité individuelle", text:"Ne dis pas seulement « coopérer rapporte plus ». Explique aussi pourquoi chaque firme reste tentée de tricher — c'est cette tension qui est au cœur de la notion d'instabilité de l'entente." },
+      { h:"Relier au nombre d'entreprises", text:"Une bonne copie relie systématiquement la stabilité de l'entente au nombre d'offreurs : moins il y en a, plus l'entente est surveillable et donc stable." }
+    ],
+    questions: [
+      {
+        type:"mcq",
+        q:"Un oligopole se caractérise par…",
+        choices:[
+          "un seul offreur face à une multitude de demandeurs",
+          "un petit nombre d'offreurs en interdépendance stratégique",
+          "un grand nombre d'offreurs proposant des produits identiques",
+          "l'absence totale de barrières à l'entrée"
+        ],
+        correct:1,
+        exp:"L'oligopole se définit par un petit nombre d'offreurs : chacun doit tenir compte des réactions probables des autres avant de fixer son prix ou sa quantité — c'est l'interdépendance stratégique."
+      },
+      {
+        type:"mcq",
+        q:"Dans le dilemme du prisonnier appliqué à deux entreprises, pourquoi l'entente reste-t-elle instable ?",
+        choices:[
+          "Parce que la loi interdit toujours les ententes",
+          "Parce que chaque entreprise a individuellement intérêt à ne pas respecter l'accord pour maximiser son propre profit",
+          "Parce que les consommateurs refusent systématiquement les prix élevés",
+          "Parce que les deux entreprises ont des coûts de production identiques"
+        ],
+        correct:1,
+        exp:"Même si coopérer est globalement meilleur pour les deux, chaque entreprise peut individuellement gagner plus en trichant pendant que l'autre coopère — d'où l'instabilité de l'entente."
+      },
+      {
+        type:"fill",
+        q:"Complète : « Plus le nombre d'entreprises sur un marché oligopolistique est ______, plus l'entente a de chances de perdurer. »",
+        answer:"limité",
+        bank:["limité","élevé","variable","inconnu"]
+      },
+      {
+        type:"mcq",
+        q:"EC2 type bac — « Montrez que les entreprises en oligopole ont intérêt à s'entendre plutôt qu'à se faire concurrence. » Quel argument central faut-il mobiliser ?",
+        choices:[
+          "Le calcul du coût marginal uniquement",
+          "La matrice des gains du dilemme du prisonnier, en montrant que la coopération maximise le profit joint même si elle reste individuellement fragile",
+          "La définition de la CPP",
+          "Le rôle de l'État dans la fixation des prix"
+        ],
+        correct:1,
+        exp:"La réponse attendue construit (ou utilise) un tableau de gains façon dilemme du prisonnier : coopérer donne le meilleur résultat collectif, mais chaque firme est tentée de dévier — il faut montrer les deux faces du raisonnement."
+      },
+      {
+        type:"match",
+        q:"Associe chaque situation du dilemme du prisonnier à son résultat.",
+        pairs:[
+          ["Les deux entreprises coopèrent","Profit modéré partagé par les deux"],
+          ["Une triche, l'autre coopère","La tricheuse gagne gros, l'autre perd"],
+          ["Les deux trichent","Aucun gain supplémentaire pour personne"]
+        ]
+      },
+      {
+        type:"mcq",
+        q:"Deux entreprises A et B : si les deux coopèrent, +150 chacune. Si A triche seule, A gagne +400 et B perd -150. Si les deux trichent, 0 pour les deux. Quelle est la meilleure situation du point de vue collectif (somme des deux profits) ?",
+        choices:[
+          "Les deux coopèrent (150+150=300)",
+          "A triche seule (400−150=250)",
+          "Les deux trichent (0+0=0)",
+          "Impossible à déterminer"
+        ],
+        correct:0,
+        exp:"300 (coopération mutuelle) > 250 (triche unilatérale) > 0 (double triche). La coopération est le meilleur résultat collectif, même si chaque entreprise est individuellement tentée de dévier pour tenter le +400."
+      },
+      {
+        type:"fill",
+        q:"Complète : « Une entente formalisée entre plusieurs entreprises pour fixer ensemble les prix s'appelle un ______. »",
+        answer:"cartel",
+        bank:["cartel","monopole","duopole","consortium"]
+      }
+    ]
+  },
+  {
+    id: "biens",
+    theme: "theme-biens",
+    color: "#2f8f5e",
+    title: "Biens rivaux & excluables",
+    icon: "▦",
+    desc: "Pourquoi certains biens échappent au marché",
+    fiche: [
+      {
+        h: "Deux critères, quatre catégories",
+        schema: `<div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:4px;font-size:10px;margin-bottom:14px;">
+          <div></div><div style="text-align:center;font-weight:700;opacity:.6;">Excluable</div><div style="text-align:center;font-weight:700;opacity:.6;">Non excluable</div>
+          <div style="font-weight:700;opacity:.6;display:flex;align-items:center;">Rival</div>
+          <div style="background:#2f8f5e;color:#fff;border-radius:6px;padding:8px;text-align:center;">Bien privatif<br><span style="opacity:.8;">sandwich</span></div>
+          <div style="background:#2f8f5e55;border-radius:6px;padding:8px;text-align:center;">Bien commun<br><span style="opacity:.8;">poissons</span></div>
+          <div style="font-weight:700;opacity:.6;display:flex;align-items:center;">Non rival</div>
+          <div style="background:#2f8f5e55;border-radius:6px;padding:8px;text-align:center;">Bien de club<br><span style="opacity:.8;">streaming</span></div>
+          <div style="background:#2f8f5e33;border-radius:6px;padding:8px;text-align:center;">Collectif pur<br><span style="opacity:.8;">phare</span></div>
+        </div>`,
+        text: "Rivalité : la consommation d'une personne empêche-t-elle celle d'une autre ? Excluabilité : peut-on empêcher quelqu'un qui ne paie pas d'en profiter ? En croisant les deux, on obtient 4 types de biens.",
+        ex: "Rival + excluable = bien privatif (un sandwich). Non-rival + non-excluable = bien collectif pur (l'air pur, un phare). Rival + non-excluable = bien commun (les poissons en haute mer). Non-rival + excluable = bien de club (un abonnement streaming)."
+      },
+      {
+        h: "Pourquoi le marché échoue sur certains biens",
+        text: "Si un bien n'est pas excluable, une entreprise ne peut pas faire payer tout le monde : elle ne peut donc pas en tirer de profit de façon durable, même si le bien est utile. C'est pour ça que l'État finance souvent ces biens.",
+        ex: "Un phare profite à tous les bateaux qui passent, qu'ils aient payé ou non : impossible d'exclure les resquilleurs, donc aucune entreprise privée ne le construirait spontanément."
+      },
+      {
+        h: "Le passager clandestin (free rider)",
+        text: "Sur un bien non-excluable, un individu peut profiter du bien sans payer, en comptant sur les autres pour financer sa production. Si tout le monde raisonne pareil, le bien finit par ne plus être produit du tout.",
+        ex: "Si chacun compte sur son voisin pour payer l'entretien d'une digue commune en pensant « de toute façon je serai protégé même sans payer », personne ne paie, et la digue n'est jamais entretenue."
+      }
+    ],
+    ec2points: [
+      { h:"Toujours définir rivalité ET excluabilité séparément", text:"Ce sont deux critères indépendants. Ne les mélange jamais dans une seule phrase : traite-les l'un après l'autre, puis croise-les pour classer le bien." },
+      { h:"Toujours relier au rôle de l'État", text:"Si la question demande « pourquoi le marché échoue », la conclusion attendue est quasi systématiquement : l'absence d'excluabilité empêche la rentabilité privée, donc l'État intervient pour financer ce bien." }
+    ],
+    questions: [
+      {
+        type:"mcq",
+        q:"Un bien « non-rival » est un bien dont…",
+        choices:[
+          "la consommation par une personne n'empêche pas une autre personne d'en profiter",
+          "on ne peut jamais connaître le prix",
+          "la production coûte toujours très cher",
+          "l'État est obligatoirement le seul producteur"
+        ],
+        correct:0,
+        exp:"La non-rivalité signifie que la consommation d'une unité par quelqu'un ne réduit pas ce qui reste disponible pour les autres — comme écouter une émission de radio."
+      },
+      {
+        type:"match",
+        q:"Associe chaque bien à sa catégorie.",
+        pairs:[
+          ["Un repas au restaurant","Bien privatif (rival et excluable)"],
+          ["Les poissons en haute mer","Bien commun (rival, non excluable)"],
+          ["Un abonnement à une salle de sport","Bien de club (non rival, excluable)"],
+          ["L'éclairage d'un phare","Bien collectif pur (non rival, non excluable)"]
+        ]
+      },
+      {
+        type:"mcq",
+        q:"Pourquoi une entreprise privée ne construira-t-elle généralement pas un phare toute seule ?",
+        choices:[
+          "Parce que c'est interdit par la loi dans tous les pays",
+          "Parce qu'elle ne peut exclure personne qui ne paie pas, donc elle ne peut pas rentabiliser son investissement",
+          "Parce que les phares ne sont jamais utiles",
+          "Parce que la rivalité rend le bien trop cher à produire"
+        ],
+        correct:1,
+        exp:"Le phare est non-excluable : impossible de faire payer sélectivement les bateaux qui en profitent. Sans exclusion possible, pas de revenu garanti, donc pas d'incitation privée à investir."
+      },
+      {
+        type:"mcq",
+        q:"Le comportement de « passager clandestin » (free rider) consiste à…",
+        choices:[
+          "payer plus que sa part pour un bien collectif",
+          "profiter d'un bien non-excluable sans contribuer à son financement",
+          "refuser systématiquement tout bien public",
+          "produire un bien rival en quantité excessive"
+        ],
+        correct:1,
+        exp:"Le passager clandestin compte sur la contribution des autres pour profiter d'un bien non-excluable sans payer sa part — ce qui, généralisé, peut conduire à une sous-production du bien."
+      }
+    ]
+  },
+  {
+    id: "politique",
+    theme: "theme-politique",
+    color: "#c7922a",
+    title: "La politique de la concurrence",
+    icon: "⚖",
+    desc: "Comment l'État protège le surplus du consommateur",
+    fiche: [
+      {
+        h: "3 missions de la politique de la concurrence",
+        schema: `<div class="pill-row">
+          <span class="pill" style="background:#c7922a;color:#fff;">Ententes illicites</span>
+          <span class="pill" style="background:#c7922a88;color:#fff;">Abus de position dominante</span>
+          <span class="pill" style="background:#c7922a55;color:#7a5513;">Fusions-acquisitions</span>
+        </div>`,
+        text: "Sanctionner les ententes illicites (cartels). Sanctionner les abus de position dominante. Contrôler les fusions-acquisitions pour éviter qu'elles créent un pouvoir de marché excessif.",
+        ex: "Une amende infligée à des entreprises convaincues de s'être entendues sur les prix est une sanction d'entente illicite. Le refus ou l'encadrement d'un rachat d'entreprise par une autorité de la concurrence est un contrôle de fusion-acquisition."
+      },
+      {
+        h: "La politique de clémence",
+        text: "Pour casser les cartels de l'intérieur, les autorités offrent une réduction ou une exonération d'amende à l'entreprise qui dénonce l'entente à laquelle elle participait. Cela exploite directement la logique du dilemme du prisonnier.",
+        ex: "Dans une entente à plusieurs entreprises, la première à dénoncer l'accord aux autorités peut échapper totalement à la sanction, ce qui pousse chaque participant à douter de la loyauté des autres."
+      },
+      {
+        h: "Deux niveaux d'intervention",
+        text: "La politique de la concurrence s'exerce à la fois au niveau européen (Commission européenne) et au niveau national (autorités de la concurrence de chaque État membre), selon l'ampleur du marché concerné.",
+        ex: "Une fusion entre deux grands constructeurs automobiles présents dans plusieurs pays européens est examinée par la Commission européenne plutôt que par une seule autorité nationale."
+      },
+      {
+        h: "Abus de position dominante : la définition exacte",
+        text: "Être en monopole ou en position dominante n'est pas interdit en soi. Ce qui est sanctionné, c'est l'ABUS de cette position : utiliser son pouvoir de marché pour évincer des concurrents ou imposer des conditions déloyales, au-delà de la simple réussite économique.",
+        ex: "Une entreprise dominante qui baisse ses prix sous son coût de revient pendant une courte période, juste pour mettre en faillite un petit concurrent avant de remonter ses prix, commet un abus de position dominante (prix prédateurs)."
+      }
+    ],
+    ec2points: [
+      { h:"Toujours citer les 3 leviers, même brièvement", text:"Ententes illicites / abus de position dominante / contrôle des fusions : une réponse complète les cite tous les trois, même sans développer chacun en détail." },
+      { h:"Ne jamais dire que le monopole est interdit", text:"Erreur fréquente et sanctionnée : confondre « être en monopole » (légal) et « abuser de sa position dominante » (sanctionné). Toujours préciser cette nuance." },
+      { h:"Relier à la clémence pour expliquer l'instabilité des cartels", text:"Si la question touche aux ententes, relie la politique de clémence au dilemme du prisonnier vu dans le module oligopole : ça montre une vraie maîtrise transversale du chapitre." }
+    ],
+    questions: [
+      {
+        type:"mcq",
+        q:"Quel est l'objectif final de la politique de la concurrence ?",
+        choices:[
+          "Maximiser le profit des plus grandes entreprises",
+          "Supprimer totalement les monopoles, sans exception",
+          "Protéger le surplus du consommateur en limitant les pratiques anticoncurrentielles",
+          "Fixer directement les prix de tous les marchés"
+        ],
+        correct:2,
+        exp:"La politique de la concurrence vise à limiter les ententes, les abus de position dominante et les fusions problématiques afin que les consommateurs ne subissent pas des prix artificiellement élevés."
+      },
+      {
+        type:"fill",
+        q:"Complète : « La politique de ______ incite une entreprise participant à un cartel à le dénoncer en échange d'une réduction de sanction. »",
+        answer:"clémence",
+        bank:["clémence","sanction","fusion","régulation"]
+      },
+      {
+        type:"mcq",
+        q:"Pourquoi la politique de clémence est-elle efficace contre les cartels ?",
+        choices:[
+          "Parce qu'elle augmente les profits de toutes les entreprises du cartel",
+          "Parce qu'elle recrée une forme de dilemme du prisonnier : chaque participant craint que les autres dénoncent en premier",
+          "Parce qu'elle interdit les fusions-acquisitions",
+          "Parce qu'elle supprime toute concurrence sur le marché"
+        ],
+        correct:1,
+        exp:"En offrant un avantage au premier dénonciateur, l'autorité recrée une logique de dilemme du prisonnier à l'intérieur même du cartel, ce qui fragilise la coopération entre les membres."
+      },
+      {
+        type:"match",
+        q:"Associe chaque mission à son exemple.",
+        pairs:[
+          ["Sanction d'entente illicite","Amende contre des entreprises s'étant accordées sur les prix"],
+          ["Sanction d'abus de position dominante","Sanction contre une entreprise en monopole qui évince ses concurrents"],
+          ["Contrôle des fusions-acquisitions","Examen d'un rachat entre deux grands groupes par une autorité de la concurrence"]
+        ]
+      },
+      {
+        type:"mcq",
+        q:"Être en situation de monopole est-il, en soi, interdit par la politique de la concurrence ?",
+        choices:[
+          "Oui, le monopole est toujours illégal",
+          "Non, seul l'abus de position dominante est sanctionné, pas la position dominante elle-même",
+          "Oui, mais seulement dans l'Union européenne",
+          "Non, aucune règle n'encadre les monopoles"
+        ],
+        correct:1,
+        exp:"La position dominante n'est pas illégale en soi — une entreprise a le droit de réussir et de devenir très grande. Ce qui est sanctionné, c'est l'ABUS de cette position pour évincer déloyalement la concurrence."
+      },
+      {
+        type:"mcq",
+        q:"Qu'est-ce qu'une pratique de « prix prédateurs » ?",
+        choices:[
+          "Vendre systématiquement au prix le plus élevé possible",
+          "Baisser ses prix sous le coût de revient temporairement pour éliminer un concurrent, puis remonter les prix",
+          "Fixer un prix identique à celui de tous les concurrents",
+          "Vendre uniquement à l'export"
+        ],
+        correct:1,
+        exp:"Les prix prédateurs consistent à vendre à perte volontairement, le temps d'évincer un concurrent plus fragile financièrement, avant de remonter les prix une fois le marché « nettoyé » : c'est un abus de position dominante sanctionnable."
+      }
+    ]
+  }
+];
+
+const EXAM_QUESTIONS = [
+  {
+    q:"Sujet EC2 — « Vous montrerez, à l'aide d'un exemple chiffré, que l'équilibre de monopole n'est pas efficace. » Quelle structure de réponse rapporte le plus de points ?",
+    choices:[
+      "Une longue définition du monopole sans aucun chiffre",
+      "Poser l'équilibre en CPP (P = Cm), poser l'équilibre de monopole (RM = Cm), comparer P et Q, nommer la perte sèche",
+      "Décrire seulement des exemples réels de monopoles connus",
+      "Expliquer uniquement la politique de la concurrence"
+    ],
+    correct:1,
+    exp:"Une EC2 sur ce point attend une vraie démonstration : poser les deux équilibres, calculer ou lire P et Q dans chaque cas, comparer, et conclure explicitement sur la perte sèche (ou la rente de monopole)."
+  },
+  {
+    q:"Sujet EC2 — « Montrez que les firmes en situation d'oligopole ont intérêt à s'entendre. » L'erreur la plus fréquente à éviter ?",
+    choices:[
+      "Oublier de nommer explicitement le dilemme du prisonnier",
+      "Donner trop d'exemples concrets",
+      "Expliquer la définition de la CPP en détail",
+      "Citer un texte de loi"
+    ],
+    correct:0,
+    exp:"Le correcteur attend que le candidat nomme et mobilise explicitement le dilemme du prisonnier (ou construise une matrice de gains) — c'est l'outil attendu par le programme sur ce point précis."
+  },
+  {
+    q:"Sujet EC2 — « Distinguez monopole naturel, institutionnel et d'innovation à l'aide d'exemples. » Quelle erreur fait perdre le plus de points ?",
+    choices:[
+      "Confondre les trois types ou n'en citer qu'un seul sans les distinguer",
+      "Donner des exemples trop récents",
+      "Ne pas citer de texte officiel",
+      "Utiliser un vocabulaire trop simple"
+    ],
+    correct:0,
+    exp:"La consigne demande explicitement de distinguer les trois types. Une copie qui ne traite qu'un seul type, ou qui les mélange sans les nommer clairement, perd une grande partie des points de méthode."
+  },
+  {
+    q:"Sujet EC2 — « Expliquez comment la politique de la concurrence protège le surplus du consommateur. » Quels leviers faut-il absolument citer ?",
+    choices:[
+      "Seulement la fixation des prix par l'État",
+      "Les trois leviers : lutte contre les ententes illicites, lutte contre les abus de position dominante, contrôle des fusions-acquisitions",
+      "Seulement les impôts sur les grandes entreprises",
+      "Seulement les subventions aux petites entreprises"
+    ],
+    correct:1,
+    exp:"Le programme identifie précisément ces trois leviers d'action. Une réponse complète doit les citer tous les trois, même brièvement, pour couvrir l'attendu du sujet."
+  },
+  {
+    q:"Sujet EC2 — Un graphique montre le passage de la CPP au monopole. Que doit absolument identifier la copie ?",
+    choices:[
+      "Uniquement le nouveau prix de monopole",
+      "Le déplacement du point d'équilibre, la hausse du prix, la baisse de la quantité, et la zone de perte sèche",
+      "Uniquement la courbe de demande",
+      "Le nombre exact d'entreprises sur le marché"
+    ],
+    correct:1,
+    exp:"La lecture graphique attendue porte sur 4 éléments : le nouveau point d'équilibre, le sens de variation du prix (hausse), le sens de variation de la quantité (baisse), et l'identification visuelle de la perte sèche."
+  },
+  {
+    q:"Sujet EC2 — « Pourquoi un bien non-excluable pose-t-il un problème au marché ? » Quelle est la réponse la plus rigoureuse ?",
+    choices:[
+      "Parce que le bien n'intéresse personne",
+      "Parce qu'une entreprise ne peut pas faire payer sélectivement les consommateurs, donc elle ne peut pas rentabiliser durablement sa production",
+      "Parce que le bien est toujours gratuit par nature",
+      "Parce que l'État interdit sa production"
+    ],
+    correct:1,
+    exp:"La non-excluabilité empêche l'entreprise de limiter l'accès à ceux qui paient : elle ne peut donc pas garantir un revenu proportionnel à l'usage, ce qui décourage l'investissement privé."
+  },
+  {
+    q:"Sujet EC2 — Pour argumenter qu'une entente a plus de chances de tenir, quel facteur mentionner en priorité ?",
+    choices:[
+      "Le nombre d'entreprises sur le marché : plus il est limité, plus l'entente est surveillable et stable",
+      "La nationalité des entreprises",
+      "Le prix du produit uniquement",
+      "La taille du pays"
+    ],
+    correct:0,
+    exp:"Le programme insiste sur ce point précis : la probabilité qu'une entente se maintienne diminue quand le nombre d'entreprises augmente, car la tentation de tricher individuellement grandit."
+  }
+];
+
+/* ============================================================
+   MOTEUR DE L'APP
+   ============================================================ */
+
+const LS_KEY = "ses-marches-progress-v1";
+
+function loadProgress(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return { completed:{}, stars:{}, streak:0, xp:0 };
+}
+function saveProgress(p){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(p)); }catch(e){}
+}
+let progress = loadProgress();
+
+const root = document.getElementById("app");
+
+function render(view){
+  root.innerHTML = "";
+  root.appendChild(view);
+  window.scrollTo(0,0);
+}
+
+/* ---------- HOME ---------- */
+function homeView(){
+  const wrap = document.createElement("div");
+
+  const totalDone = Object.keys(progress.completed).length;
+  const totalStars = Object.values(progress.stars).reduce((a,b)=>a+b,0);
+
+  wrap.innerHTML = `
+    <div class="hero">
+      <h1>Marchés imparfaits</h1>
+      <p>Le parcours complet du chapitre « Comment les marchés imparfaitement concurrentiels fonctionnent-ils ? » — programme officiel de SES, première.</p>
+    </div>
+    <div class="stats-row">
+      <div class="stat"><div class="n">${totalDone}/${MODULES.length}</div><div class="l">modules faits</div></div>
+      <div class="stat"><div class="n">${totalStars}/${MODULES.length*3}</div><div class="l">étoiles</div></div>
+      <div class="stat"><div class="n">${progress.xp||0}</div><div class="l">xp</div></div>
+    </div>
+    <div class="path" id="path"></div>
+    <div class="cta-row">
+      <button class="btn ghost" id="examBtn">⚡ Bac blanc EC2 — mode exam</button>
+    </div>
+  `;
+
+  const pathEl = wrap.querySelector("#path");
+  MODULES.forEach((m) => {
+    const done = progress.completed[m.id];
+    const stars = progress.stars[m.id] || 0;
+    const row = document.createElement("div");
+    row.className = "node-row";
+    const state = done ? "done" : "current";
+    row.innerHTML = `
+      <div class="node ${state}" data-id="${m.id}" style="${done?'':'border-color:'+m.color+';box-shadow:0 0 0 4px '+m.color+'2e;'}">${done ? "✓" : m.icon}</div>
+      <div class="node-info">
+        <div class="nt">${m.title}</div>
+        <div class="ns">${m.desc}</div>
+        ${done ? `<div class="node-stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>` : ""}
+      </div>
+    `;
+    row.querySelector(".node").addEventListener("click", ()=> render(moduleIntroView(m, "fiche")));
+    pathEl.appendChild(row);
+  });
+
+  wrap.querySelector("#examBtn").addEventListener("click", ()=> render(examIntroView()));
+
+  return wrap;
+}
+
+/* ---------- MODULE INTRO : 3 onglets accessibles direct (fiche / quiz / ec2) ---------- */
+function moduleIntroView(mod, activeTab){
+  activeTab = activeTab || "fiche";
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `
+    <div class="topbar">
+      <button class="back" id="backBtn">←</button>
+      <div class="title">${mod.title}</div>
+    </div>
+  `;
+  const content = document.createElement("div");
+  content.style.padding = "16px 0 100px";
+
+  content.innerHTML = `
+    <div class="module-tabs">
+      <button class="mtab" data-tab="fiche">① Fiche</button>
+      <button class="mtab" data-tab="quiz">② Quiz</button>
+      <button class="mtab" data-tab="ec2">③ Points EC2</button>
+    </div>
+    <div id="tabBody"></div>
+  `;
+
+  const tabBody = content.querySelector("#tabBody");
+
+  function paintTabs(){
+    content.querySelectorAll(".mtab").forEach(btn=>{
+      btn.classList.toggle("active", btn.dataset.tab === activeTab);
+      btn.style.color = btn.dataset.tab === activeTab ? mod.color : "";
+      btn.style.borderBottomColor = btn.dataset.tab === activeTab ? mod.color : "transparent";
+    });
+  }
+
+  function paintBody(){
+    tabBody.innerHTML = "";
+    if(activeTab === "fiche"){
+      tabBody.appendChild(renderFicheTab(mod));
+    } else if(activeTab === "quiz"){
+      tabBody.appendChild(renderQuizTab(mod));
+    } else {
+      tabBody.appendChild(renderEc2Tab(mod));
+    }
+    paintTabs();
+  }
+
+  content.querySelectorAll(".mtab").forEach(btn=>{
+    btn.addEventListener("click", ()=>{ activeTab = btn.dataset.tab; paintBody(); });
+  });
+
+  wrap.appendChild(content);
+  paintBody();
+  wrap.querySelector("#backBtn").addEventListener("click", ()=> render(homeView()));
+  return wrap;
+}
+
+function renderFicheTab(mod){
+  const box = document.createElement("div");
+  box.className = "fiche-grid " + mod.theme;
+  mod.fiche.forEach((card, i)=>{
+    const c = document.createElement("div");
+    c.className = "fiche-card";
+    c.innerHTML = `
+      <div class="fc-head"><span class="fc-num">${i+1}</span>${card.h}</div>
+      <div class="fc-body">
+        ${card.schema ? card.schema : ""}
+        <p>${card.text}</p>
+        <div class="ex"><b>Exemple</b>${card.ex}</div>
+      </div>
+    `;
+    box.appendChild(c);
+  });
+  const footer = document.createElement("div");
+  footer.style.marginTop = "6px";
+  footer.innerHTML = `<button class="btn" id="toQuizBtn" style="background:${mod.color}">Passer au quiz →</button>`;
+  box.appendChild(footer);
+  footer.querySelector("#toQuizBtn").addEventListener("click", ()=> render(lessonView(mod)));
+  return box;
+}
+
+function renderQuizTab(mod){
+  const box = document.createElement("div");
+  box.innerHTML = `
+    <p style="font-size:13.5px;opacity:.75;line-height:1.5;margin:0 0 16px;">
+      ${mod.questions.length} questions, système de vies (3 cœurs). Révise la fiche avant si besoin.
+    </p>
+    <button class="btn" id="startQuizBtn" style="background:${mod.color}">Démarrer le quiz →</button>
+  `;
+  box.querySelector("#startQuizBtn").addEventListener("click", ()=> render(lessonView(mod)));
+  return box;
+}
+
+function renderEc2Tab(mod){
+  const box = document.createElement("div");
+  const ec2qs = mod.questions.filter(q=> q.ec2 || /EC2/i.test(q.q));
+  box.innerHTML = `
+    <p style="font-size:13.5px;opacity:.75;line-height:1.5;margin:0 0 16px;">
+      Ce que les correcteurs attendent précisément sur cette notion à l'épreuve type bac (EC2).
+    </p>
+  `;
+  (mod.ec2points || []).forEach(pt=>{
+    const c = document.createElement("div");
+    c.className = "fiche-card " + mod.theme;
+    c.style.marginBottom = "12px";
+    c.innerHTML = `
+      <div class="fc-head">${pt.h}</div>
+      <div class="fc-body"><p>${pt.text}</p></div>
+    `;
+    box.appendChild(c);
+  });
+  if(!mod.ec2points || !mod.ec2points.length){
+    const fallback = document.createElement("p");
+    fallback.style.cssText = "font-size:13px;opacity:.6;";
+    fallback.textContent = "Les questions marquées « EC2 » dans le quiz de ce module couvrent déjà la méthode attendue.";
+    box.appendChild(fallback);
+  }
+  return box;
+}
+
+/* ---------- LESSON (quiz à vies) ---------- */
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function lessonView(mod){
+  const state = {
+    queue: shuffle(mod.questions.map((q,i)=>({...q, _idx:i}))),
+    pos: 0,
+    hearts: 3,
+    correctCount: 0,
+    total: mod.questions.length
+  };
+
+  const wrap = document.createElement("div");
+  const header = document.createElement("div");
+  header.style.padding = "16px 0 0";
+  const content = document.createElement("div");
+  content.style.padding = "10px 0 0";
+
+  wrap.appendChild(header);
+  wrap.appendChild(content);
+
+  function renderHeader(){
+    header.innerHTML = `
+      <div class="lesson-header">
+        <button class="back" id="exitBtn" style="font-size:22px;background:none;border:none;color:var(--ink);opacity:.6;cursor:pointer;">✕</button>
+        <div class="progress-track"><div class="progress-fill" style="width:${(state.pos/state.total)*100}%"></div></div>
+        <div class="hearts">${"❤".repeat(state.hearts)}${"·".repeat(3-state.hearts)}</div>
+      </div>
+    `;
+    header.querySelector("#exitBtn").addEventListener("click", ()=>{
+      if(confirm("Quitter ce quiz ? Ta progression sur cette série sera perdue.")) render(homeView());
+    });
+  }
+
+  function nextQuestion(){
+    if(state.hearts <= 0){
+      render(failView(mod));
+      return;
+    }
+    if(state.pos >= state.queue.length){
+      finishModule(mod, state);
+      return;
+    }
+    renderHeader();
+    const q = state.queue[state.pos];
+    content.innerHTML = "";
+    content.appendChild(renderQuestion(q, (isCorrect)=>{
+      if(isCorrect){ state.correctCount++; }
+      else { state.hearts--; }
+      setTimeout(()=>{
+        state.pos++;
+        nextQuestion();
+      }, 1350);
+    }));
+  }
+
+  nextQuestion();
+  return wrap;
+}
+
+function renderQuestion(q, onAnswer){
+  if(q.type === "mcq") return renderMCQ(q, onAnswer);
+  if(q.type === "fill") return renderFill(q, onAnswer);
+  if(q.type === "match") return renderMatch(q, onAnswer);
+  const d = document.createElement("div");
+  d.textContent = "Type de question inconnu.";
+  return d;
+}
+
+function renderMCQ(q, onAnswer){
+  const face = document.createElement("div");
+  face.className = "card-face";
+  const order = shuffle(q.choices.map((c,i)=>({text:c, orig:i})));
+  face.innerHTML = `
+    <div class="qkicker">Choix multiple</div>
+    <div class="qtext">${q.q}</div>
+    <div class="choices"></div>
+    <div class="feedback" id="fb"></div>
+  `;
+  const choicesEl = face.querySelector(".choices");
+  let answered = false;
+  order.forEach(opt=>{
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.textContent = opt.text;
+    btn.addEventListener("click", ()=>{
+      if(answered) return;
+      answered = true;
+      const isCorrect = opt.orig === q.correct;
+      [...choicesEl.children].forEach((c,idx)=>{
+        c.disabled = true;
+        if(order[idx].orig === q.correct) c.classList.add("correct");
+        else if(c === btn) c.classList.add("wrong");
+      });
+      const fb = face.querySelector("#fb");
+      fb.className = "feedback show " + (isCorrect ? "correct" : "wrong");
+      fb.innerHTML = `<b>${isCorrect ? "Exact !" : "Pas tout à fait"}</b>${q.exp}`;
+      onAnswer(isCorrect);
+    });
+    choicesEl.appendChild(btn);
+  });
+  return face;
+}
+
+function renderFill(q, onAnswer){
+  const face = document.createElement("div");
+  face.className = "card-face";
+  face.innerHTML = `
+    <div class="qkicker">Mot manquant</div>
+    <div class="qtext">${q.q}</div>
+    <div class="chips" id="chips"></div>
+    <div class="feedback" id="fb"></div>
+    <div class="footer-bar" id="fbar" style="display:none;"><button class="btn" id="checkBtn">Valider</button></div>
+  `;
+  let selected = null;
+  const chipsEl = face.querySelector("#chips");
+  (q.bank || [q.answer]).forEach(word=>{
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    chip.textContent = word;
+    chip.style.cursor = "pointer";
+    chip.addEventListener("click", ()=>{
+      if(chip.classList.contains("used")) return;
+      [...chipsEl.children].forEach(c=>c.style.borderColor = "var(--line)");
+      chip.style.borderColor = "var(--accent)";
+      selected = word;
+      face.querySelector("#fbar").style.display = "block";
+    });
+    chipsEl.appendChild(chip);
+  });
+  face.querySelector("#checkBtn").addEventListener("click", ()=>{
+    const valid = [q.answer, ...(q.alt||[])].map(s=>s.toLowerCase());
+    const isCorrect = selected && valid.includes(selected.toLowerCase());
+    [...chipsEl.children].forEach(c=> c.classList.add("used"));
+    const fb = face.querySelector("#fb");
+    fb.className = "feedback show " + (isCorrect ? "correct" : "wrong");
+    fb.innerHTML = `<b>${isCorrect ? "Exact !" : "La bonne réponse était : " + q.answer}</b>`;
+    face.querySelector("#fbar").style.display = "none";
+    onAnswer(isCorrect);
+  });
+  return face;
+}
+
+function renderMatch(q, onAnswer){
+  const face = document.createElement("div");
+  face.className = "card-face";
+  const lefts = q.pairs.map((p,i)=>({text:p[0], id:i}));
+  const rights = shuffle(q.pairs.map((p,i)=>({text:p[1], id:i})));
+  face.innerHTML = `
+    <div class="qkicker">Associe les paires</div>
+    <div class="qtext">${q.q}</div>
+    <div class="match-grid">
+      <div class="match-col" id="leftCol"></div>
+      <div class="match-col" id="rightCol"></div>
+    </div>
+    <div class="feedback" id="fb"></div>
+  `;
+  const leftCol = face.querySelector("#leftCol");
+  const rightCol = face.querySelector("#rightCol");
+  let pickedLeft = null;
+  let pairedCount = 0;
+  let mistakes = 0;
+
+  lefts.forEach(item=>{
+    const el = document.createElement("div");
+    el.className = "match-item";
+    el.textContent = item.text;
+    el.dataset.id = item.id;
+    el.addEventListener("click", ()=>{
+      if(el.classList.contains("paired")) return;
+      [...leftCol.children].forEach(c=>c.classList.remove("picked"));
+      el.classList.add("picked");
+      pickedLeft = item.id;
+    });
+    leftCol.appendChild(el);
+  });
+  rights.forEach(item=>{
+    const el = document.createElement("div");
+    el.className = "match-item";
+    el.textContent = item.text;
+    el.dataset.id = item.id;
+    el.addEventListener("click", ()=>{
+      if(el.classList.contains("paired") || pickedLeft===null) return;
+      const leftEl = [...leftCol.children].find(c=>c.dataset.id==pickedLeft && c.classList.contains("picked"));
+      if(Number(item.id) === Number(pickedLeft)){
+        leftEl.classList.remove("picked");
+        leftEl.classList.add("paired");
+        el.classList.add("paired");
+        pairedCount++;
+        pickedLeft = null;
+        if(pairedCount === lefts.length){
+          const fb = face.querySelector("#fb");
+          const isCorrect = mistakes === 0;
+          fb.className = "feedback show correct";
+          fb.innerHTML = `<b>Toutes les paires sont bonnes !</b>${mistakes>0 ? "Avec quelques essais, mais tu y es arrivé(e)." : "Zéro erreur, bravo."}`;
+          onAnswer(isCorrect);
+        }
+      } else {
+        mistakes++;
+        el.classList.add("wrongflash");
+        leftEl.classList.add("wrongflash");
+        setTimeout(()=>{
+          el.classList.remove("wrongflash");
+          leftEl.classList.remove("wrongflash", "picked");
+          pickedLeft = null;
+        }, 500);
+      }
+    });
+    rightCol.appendChild(el);
+  });
+
+  return face;
+}
+
+/* ---------- FIN DE MODULE ---------- */
+function finishModule(mod, state){
+  const pct = state.correctCount / state.total;
+  let stars = 1;
+  if(pct >= 0.9) stars = 3;
+  else if(pct >= 0.7) stars = 2;
+
+  progress.completed[mod.id] = true;
+  const prevStars = progress.stars[mod.id] || 0;
+  progress.stars[mod.id] = Math.max(prevStars, stars);
+  progress.xp = (progress.xp||0) + state.correctCount*10;
+  saveProgress(progress);
+
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `
+    <div class="complete-wrap">
+      <div class="big">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>
+      <h2>Module terminé</h2>
+      <p>${mod.title}</p>
+      <div class="result-stats">
+        <div class="stat"><div class="n">${state.correctCount}/${state.total}</div><div class="l">bonnes réponses</div></div>
+        <div class="stat"><div class="n">+${state.correctCount*10}</div><div class="l">xp gagné</div></div>
+      </div>
+      <button class="btn" id="continueBtn">Continuer</button>
+    </div>
+  `;
+  wrap.querySelector("#continueBtn").addEventListener("click", ()=> render(homeView()));
+  return wrap;
+}
+
+function failView(mod){
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `
+    <div class="complete-wrap">
+      <div class="big">♡</div>
+      <h2>Plus de vies</h2>
+      <p>Pas grave — relis la fiche et retente le quiz.</p>
+      <button class="btn" id="retryBtn" style="margin-bottom:10px;">Revoir la fiche</button>
+      <button class="btn ghost" id="homeBtn">Retour au parcours</button>
+    </div>
+  `;
+  wrap.querySelector("#retryBtn").addEventListener("click", ()=> render(moduleIntroView(mod)));
+  wrap.querySelector("#homeBtn").addEventListener("click", ()=> render(homeView()));
+  return wrap;
+}
+
+/* ---------- MODE EXAM (bac blanc EC2) ---------- */
+function examIntroView(){
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `
+    <div class="topbar"><button class="back" id="backBtn">←</button><div class="title">Bac blanc EC2</div></div>
+    <div style="padding:24px 0;">
+      <h2 style="font-size:24px;margin:0 0 10px;">Mode examen</h2>
+      <p style="opacity:.75;font-size:14px;line-height:1.55;max-width:50ch;">
+        ${EXAM_QUESTIONS.length} questions construites sur la méthode attendue à l'EC2 : pas juste « connaître la notion »,
+        mais reconnaître la bonne stratégie de réponse — ce qui rapporte les points le jour de l'épreuve.
+        Aucune vie ici : tu vois toutes les questions, avec l'explication à chaque fois.
+      </p>
+      <button class="btn" id="goBtn">Démarrer le bac blanc →</button>
+    </div>
+  `;
+  wrap.querySelector("#backBtn").addEventListener("click", ()=> render(homeView()));
+  wrap.querySelector("#goBtn").addEventListener("click", ()=> render(examView()));
+  return wrap;
+}
+
+function examView(){
+  const state = { pos:0, correct:0, total: EXAM_QUESTIONS.length };
+  const wrap = document.createElement("div");
+  const header = document.createElement("div");
+  const content = document.createElement("div");
+  wrap.appendChild(header); wrap.appendChild(content);
+
+  function renderHeader(){
+    header.innerHTML = `
+      <div class="lesson-header" style="padding-top:16px;">
+        <button class="back" id="exitBtn" style="font-size:22px;background:none;border:none;color:var(--ink);opacity:.6;cursor:pointer;">✕</button>
+        <div class="progress-track"><div class="progress-fill" style="width:${(state.pos/state.total)*100}%"></div></div>
+        <div class="mono" style="font-size:12px;opacity:.6;">${state.pos+1}/${state.total}</div>
+      </div>
+      <div class="exam-banner"><span>BAC BLANC · EC2</span><span class="exam-timer">question ${state.pos+1}</span></div>
+    `;
+    header.querySelector("#exitBtn").addEventListener("click", ()=>{
+      if(confirm("Quitter le bac blanc ?")) render(homeView());
+    });
+  }
+
+  function next(){
+    if(state.pos >= EXAM_QUESTIONS.length){
+      render(examResultView(state));
+      return;
+    }
+    renderHeader();
+    const q = EXAM_QUESTIONS[state.pos];
+    content.innerHTML = "";
+    content.appendChild(renderMCQ(q, (isCorrect)=>{
+      if(isCorrect) state.correct++;
+      setTimeout(()=>{ state.pos++; next(); }, 1600);
+    }));
+  }
+  next();
+  return wrap;
+}
+
+function examResultView(state){
+  const pct = Math.round((state.correct/state.total)*100);
+  let msg = "Bonne base, encore un peu d'entraînement sur la méthode EC2.";
+  if(pct >= 85) msg = "Niveau solide pour l'épreuve — continue comme ça.";
+  else if(pct >= 60) msg = "Pas mal, mais revois les points ratés avant l'épreuve.";
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `
+    <div class="complete-wrap">
+      <div class="big">${pct}%</div>
+      <h2>Bac blanc terminé</h2>
+      <p>${state.correct}/${state.total} bonnes réponses — ${msg}</p>
+      <button class="btn" id="homeBtn">Retour au parcours</button>
+    </div>
+  `;
+  wrap.querySelector("#homeBtn").addEventListener("click", ()=> render(homeView()));
+  return wrap;
+}
+
+/* ---------- GO ---------- */
+render(homeView());
+</script>
+</body>
+</html>
